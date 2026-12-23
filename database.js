@@ -22,5 +22,14 @@ db.prepare(`
     INSERT OR IGNORE INTO products (id, name, price, stock)
     VALUES (?, ?, ?, ?)
 `).run(1, "Laptop", 500, 10);
+db.prepare(`
+    INSERT OR IGNORE INTO products (id, name, price, stock)
+    VALUES (?, ?, ?, ?)
+`).run(2, "Wireless Mouse", 25, 20);
+
+db.prepare(`
+    INSERT OR IGNORE INTO products (id, name, price, stock)
+    VALUES (?, ?, ?, ?)
+`).run(3, "Keyboard", 40, 5);
 
 module.exports = db;

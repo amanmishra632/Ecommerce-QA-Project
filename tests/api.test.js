@@ -2,17 +2,23 @@ const db = require("../database");
 const { test, expect } = require("@playwright/test");
 const Ajv = require("ajv");
 const productSchema = require("../schemas/product.schema.json");
+const orderResponseSchema = require("../schemas/order-response.schema.json");
 
 const ajv = new Ajv();
 const validateProduct = ajv.compile(productSchema);
+const validateOrderResponse = ajv.compile(orderResponseSchema);
 
 test.beforeEach(() => {
     db.prepare("DELETE FROM orders").run();
 
     db.prepare(`
         UPDATE products
-        SET stock = 10
-        WHERE id = 1
+        SET stock = CASE id
+            WHEN 1 THEN 10
+            WHEN 2 THEN 20
+            WHEN 3 THEN 5
+        END
+        WHERE id IN (1, 2, 3)
     `).run();
 });
 test("products API returns correct product data", async ({ request }) => {
@@ -105,6 +111,12 @@ test("A customer can purchase an available product", async ({ request }) => {
     expect(response.status()).toBe(201);
 
     const data = await response.json();
+    const isValid = validateOrderResponse(data);
+
+    expect(
+    isValid,
+    JSON.stringify(validateOrderResponse.errors, null, 2)
+    ).toBe(true);
 
     expect(data.message).toBe(
         "Order created successfully"
@@ -349,3 +361,61 @@ test("Product schema rejects a price with the wrong data type", async () => {
 
     expect(isValid).toBe(false);
 });
+
+
+const invalidEmailCases = [
+    { label: "malformed email", email: "not-an-email" },
+    { label: "empty email", email: "" },
+    { label: "missing domain", email: "customer@" },
+    { label: "email containing spaces", email: "customer test@example.com" },
+    { label: "null email", email: null },
+    { label: "missing email field", omitEmail: true }
+];
+
+for (const emailCase of invalidEmailCases) {
+    test(
+        `API rejects ${emailCase.label} without creating an order`,
+        async ({ request }) => {
+            // Prepare a valid product and quantity.
+            const payload = {
+                product_id: 1,
+                quantity: 2
+            };
+
+            // Add the email unless this case tests a missing field.
+            if (!emailCase.omitEmail) {
+                payload.customer_email = emailCase.email;
+            }
+
+            // Count orders before the request.
+            const ordersBefore = db.prepare(
+                "SELECT COUNT(*) AS total FROM orders"
+            ).get().total;
+
+            // Send the request.
+            const response = await request.post("/orders", {
+                data: payload
+            });
+
+            // Verify rejection.
+            expect(response.status()).toBe(400);
+
+            const data = await response.json();
+            expect(data.message).toBe("Invalid customer email");
+
+            // Verify stock remains unchanged.
+            const product = db.prepare(
+                "SELECT stock FROM products WHERE id = ?"
+            ).get(1);
+
+            expect(product.stock).toBe(10);
+
+            // Verify no order was created.
+            const ordersAfter = db.prepare(
+                "SELECT COUNT(*) AS total FROM orders"
+            ).get().total;
+
+            expect(ordersAfter).toBe(ordersBefore);
+        }
+    );
+}

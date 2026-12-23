@@ -1,5 +1,4 @@
-const { test, expect } = require("@playwright/test");
-const OrderPage = require("../pages/OrderPage");
+const { test, expect } = require("../fixtures/test");
 const testData = {
     validEmail: "testui@example.com",
     validQuantity: 2,
@@ -19,11 +18,10 @@ test.beforeEach(async ({ page }) => {
     await page.goto("/");
 });
 
-test("Customer can place an order through the UI", async ({ page }) => {
+test("Customer can place an order through the UI", async ({ orderPage }) => {
 
     
 
-    const orderPage = new OrderPage(page);
     await orderPage.fillEmail(testData.validEmail);
     await orderPage.fillQuantity(testData.validQuantity);
     
@@ -32,12 +30,7 @@ test("Customer can place an order through the UI", async ({ page }) => {
     await expect(orderPage.getResult())
         .toHaveText("Order created successfully");
 });
-test("Customer cannot order more than available stock", async ({ page }) => {
-
-   
-
-    const orderPage = new OrderPage(page);
-
+test("Customer cannot order more than available stock", async ({ orderPage }) => {
     await orderPage.fillEmail(testData.validEmail);
     await orderPage.fillQuantity(testData.excessiveQuantity);
     await orderPage.placeOrder();

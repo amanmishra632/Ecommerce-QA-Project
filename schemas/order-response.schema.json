@@ -1,0 +1,33 @@
+
+{
+  "type": "object",
+  "required": [
+    "message",
+    "order_id",
+    "product_id",
+    "quantity",
+    "total_amount"
+  ],
+  "properties": {
+    "message": {
+      "const": "Order created successfully"
+    },
+    "order_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "product_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "total_amount": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false
+}
