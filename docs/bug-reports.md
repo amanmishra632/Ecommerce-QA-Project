@@ -14,7 +14,7 @@ System allowed an order with quantity 0.
 ### Expected Result
 The system should reject the order and return HTTP 400 with:
 
-`Quantity must be greater than 0`
+`Quantity must be a positive integer`
 
 ### Actual Result
 The original application accepted the order and returned a successful order response.
@@ -44,21 +44,16 @@ System allowed multiple orders exceeding the total available stock.
 5. Submit the same request again with `quantity` set to `7`.
 6. Observe both responses.
 
-<!-- Comment: Each request asks for 7 units. Together, they request 14 units against an initial stock of 10. -->
-
 ### Expected Result
 The first order should succeed, and the available stock should decrease from `10` to `3`.
 
-The second order should be rejected with HTTP `400` and an appropriate insufficient-stock message.
-
-<!-- Comment: This expected result assumes the application is intended to track and reduce inventory after purchases. -->
+The second order should be rejected with HTTP `400` and an appropriate insufficient-stock message (`Requested quantity exceeds available stock`).
 
 ### Actual Result
 The application accepted both orders and returned successful order responses.
 
 A total of `14` units were ordered despite the initial available stock being `10`.
 
-<!-- Comment: This behaviour was reproduced manually using Postman. -->
 ### Severity
 High
 
@@ -75,4 +70,4 @@ The server now reduces stock and creates the order within a database transaction
 
 Automated Playwright tests verify that successful orders reduce stock and that orders exceeding the remaining stock are rejected.
 
-The test suite passed with 14 tests.
+The full Playwright test suite passed with 23 tests.
